@@ -178,3 +178,10 @@ docker compose up --build -d
 
 ## 20. Responsible AI Usage
 AI assistance was used to accelerate architecture design, boilerplate generation, UI layout, test case drafting, and documentation. All generated code, database relationships, security controls (CSRF, password hashing, RBAC), and test cases were reviewed, executed, and verified locally to ensure correctness and safety.
+## Development Workflow
+
+This project follows a structured development workflow using Git and GitHub.
+
+- Main branch: Stable project version.
+- Development branch: Used for ongoing development.
+- Changes are committed and reviewed before merging into main.
