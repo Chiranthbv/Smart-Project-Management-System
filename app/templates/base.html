@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Smart Project Management System{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+  <div class="app-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-kanban-fill"></i></div>
+        <div>
+          <div class="fw-bold lh-sm">SmartPM</div>
+          <small class="text-white-50" style="font-size: 0.72rem;">Project Suite</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.blueprint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('projects.list_projects') }}" class="nav-link {% if request.blueprint == 'projects' %}active{% endif %}">
+          <i class="bi bi-folder2-open"></i><span>Projects</span>
+        </a>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="nav-link {% if request.endpoint in ['tasks.list_tasks', 'tasks.create_task', 'tasks.edit_task', 'tasks.detail_task'] %}active{% endif %}">
+          <i class="bi bi-check2-square"></i><span>Tasks</span>
+        </a>
+        <a href="{{ url_for('tasks.kanban') }}" class="nav-link {% if request.endpoint == 'tasks.kanban' %}active{% endif %}">
+          <i class="bi bi-columns-gap"></i><span>Kanban Board</span>
+        </a>
+        <a href="{{ url_for('tasks.gantt') }}" class="nav-link {% if request.endpoint == 'tasks.gantt' %}active{% endif %}">
+          <i class="bi bi-bar-chart-steps"></i><span>Gantt Chart</span>
+        </a>
+        <a href="{{ url_for('resources.index') }}" class="nav-link {% if request.blueprint == 'resources' %}active{% endif %}">
+          <i class="bi bi-people"></i><span>Team &amp; Resources</span>
+        </a>
+        <a href="{{ url_for('reports.index') }}" class="nav-link {% if request.blueprint == 'reports' %}active{% endif %}">
+          <i class="bi bi-pie-chart"></i><span>Reports</span>
+        </a>
+        <a href="{{ url_for('notifications.index') }}" class="nav-link {% if request.blueprint == 'notifications' %}active{% endif %}">
+          <i class="bi bi-bell"></i><span>Notifications</span>
+          {% if unread_notification_count > 0 %}
+            <span class="badge bg-danger ms-auto rounded-pill">{{ unread_notification_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+          <i class="bi bi-person-circle"></i><span>Profile</span>
+        </a>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('auth.manage_users') }}" class="nav-link {% if request.endpoint == 'auth.manage_users' %}active{% endif %}">
+          <i class="bi bi-shield-lock"></i><span>User Management</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="{{ url_for('auth.logout') }}" class="nav-link text-warning d-flex align-items-center gap-2 px-2 py-1 text-decoration-none">
+          <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <h5 class="mb-0 fw-semibold text-navy">{% block page_title %}Dashboard{% endblock %}</h5>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          <div class="dropdown">
+            <button class="btn btn-light btn-sm position-relative border" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-bell"></i>
+              {% if unread_notification_count > 0 %}
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {{ unread_notification_count }}
+              </span>
+              {% endif %}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="width: 310px;">
+              <li class="dropdown-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Notifications</span>
+                <a href="{{ url_for('notifications.index') }}" class="small text-decoration-none">View all</a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              {% if recent_notifications %}
+                {% for n in recent_notifications %}
+                <li>
+                  <a class="dropdown-item py-2 {% if not n.is_read %}bg-light fw-semibold{% endif %}" href="{{ n.link or url_for('notifications.index') }}">
+                    <div class="small text-truncate">{{ n.title }}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">{{ n.created_at.strftime('%b %d, %H:%M') }}</div>
+                  </a>
+                </li>
+                {% endfor %}
+              {% else %}
+                <li class="px-3 py-2 text-muted small">No notifications yet.</li>
+              {% endif %}
+            </ul>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="text-end d-none sm-block d-sm-block">
+              <div class="small fw-semibold lh-1">{{ current_user.full_name }}</div>
+              <span class="badge bg-primary-subtle text-primary-emphasis" style="font-size: 0.68rem;">{{ current_user.role }}</span>
+            </div>
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-sm btn-navy rounded-circle" title="Profile">
+              <i class="bi bi-person"></i>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-body">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

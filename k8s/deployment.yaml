@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spms-sqlite-pvc
+  labels:
+    app: smart-pm
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smart-pm-deployment
+  labels:
+    app: smart-pm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smart-pm
+  template:
+    metadata:
+      labels:
+        app: smart-pm
+    spec:
+      containers:
+        - name: smart-pm
+          # Replace with your container registry image, e.g. yourdockerhub/smart-pm:1.0.0
+          image: smart-project-management-system:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: FLASK_DEBUG
+              value: "0"
+            - name: DATABASE_URL
+              value: "sqlite:////app/instance/spms.db"
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: smart-pm-secrets
+                  key: secret-key
+                  optional: true
+          volumeMounts:
+            - name: sqlite-storage
+              mountPath: /app/instance
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: sqlite-storage
+          persistentVolumeClaim:
+            claimName: spms-sqlite-pvc

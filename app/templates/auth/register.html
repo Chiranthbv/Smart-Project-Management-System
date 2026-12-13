@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Register - SmartPM{% endblock %}
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width: 480px;">
+    <div class="text-center mb-4">
+      <h4 class="fw-bold mb-1">Create Account</h4>
+      <p class="text-muted small mb-0">Join Smart Project Management System</p>
+    </div>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.full_name.label(class="form-label fw-semibold small") }}
+        {{ form.full_name(class="form-control", placeholder="e.g. Ananya Patel") }}
+        {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-6">
+          {{ form.username.label(class="form-label fw-semibold small") }}
+          {{ form.username(class="form-control", placeholder="username") }}
+          {% for err in form.username.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.role.label(class="form-label fw-semibold small") }}
+          {{ form.role(class="form-select") }}
+        </div>
+      </div>
+      <div class="mb-3">
+        {{ form.email.label(class="form-label fw-semibold small") }}
+        {{ form.email(class="form-control", placeholder="name@example.com") }}
+        {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-6">
+          {{ form.password.label(class="form-label fw-semibold small") }}
+          {{ form.password(class="form-control") }}
+          {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.confirm_password.label(class="form-label fw-semibold small") }}
+          {{ form.confirm_password(class="form-control") }}
+          {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+      <div class="d-grid mt-3">
+        {{ form.submit(class="btn btn-navy py-2 fw-semibold") }}
+      </div>
+    </form>
+
+    <div class="text-center mt-3 small">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

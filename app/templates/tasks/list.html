@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Tasks - SmartPM{% endblock %}
+{% block page_title %}Tasks{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search tasks..." style="width: 170px;">
+    <select name="project_id" class="form-select form-select-sm" style="width: 155px;">
+      <option value="">All Projects</option>
+      {% for p in projects %}
+      <option value="{{ p.id }}" {% if project_filter == p.id %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="member_id" class="form-select form-select-sm" style="width: 145px;">
+      <option value="">All Members</option>
+      {% for u in users %}
+      <option value="{{ u.id }}" {% if member_filter == u.id %}selected{% endif %}>{{ u.full_name }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="form-select form-select-sm" style="width: 130px;">
+      <option value="">All Statuses</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority" class="form-select form-select-sm" style="width: 125px;">
+      <option value="">All Priorities</option>
+      {% for pr in priorities %}
+      <option value="{{ pr }}" {% if priority_filter == pr %}selected{% endif %}>{{ pr }}</option>
+      {% endfor %}
+    </select>
+    <select name="due" class="form-select form-select-sm" style="width: 125px;">
+      <option value="">All Deadlines</option>
+      <option value="overdue" {% if due_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+      <option value="upcoming" {% if due_filter == 'upcoming' %}selected{% endif %}>Upcoming (3d)</option>
+    </select>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Filter</button>
+    <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+  </form>
+
+  {% if current_user.is_admin or current_user.is_manager %}
+  <a href="{{ url_for('tasks.create_task') }}" class="btn btn-sm btn-navy">
+    <i class="bi bi-plus-lg me-1"></i>New Task
+  </a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    {% if tasks %}
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Task</th>
+          <th>Project</th>
+          <th>Assigned To</th>
+          <th>Due Date</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td>
+            <a href="{{ url_for('tasks.detail_task', task_id=t.id) }}" class="fw-semibold text-decoration-none">{{ t.title }}</a>
+            {% if t.is_overdue %}<span class="badge bg-danger ms-1">Overdue</span>{% elif t.is_upcoming %}<span class="badge bg-warning text-dark ms-1">Due Soon</span>{% endif %}
+          </td>
+          <td class="small">{{ t.project.name }}</td>
+          <td class="small">{{ t.assignee.full_name if t.assignee else 'Unassigned' }}</td>
+          <td class="small {% if t.is_overdue %}text-danger fw-bold{% endif %}">{{ t.due_date.strftime('%Y-%m-%d') }}</td>
+          <td><span class="badge {% if t.priority == 'Critical' %}bg-danger{% elif t.priority == 'High' %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}">{{ t.priority }}</span></td>
+          <td><span class="badge {% if t.status == 'Completed' %}bg-success{% elif t.status == 'In Progress' %}bg-primary{% elif t.status == 'In Review' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ t.status }}</span></td>
+          <td class="text-end">
+            <a href="{{ url_for('tasks.detail_task', task_id=t.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi bi-check2-all fs-1 mb-2 d-block"></i>
+      No tasks match your filters.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

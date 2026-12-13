@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Projects - SmartPM{% endblock %}
+{% block page_title %}Projects{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search projects..." style="width: 200px;">
+    <select name="status" class="form-select form-select-sm" style="width: 140px;">
+      <option value="">All Statuses</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority" class="form-select form-select-sm" style="width: 140px;">
+      <option value="">All Priorities</option>
+      {% for p in priorities %}
+      <option value="{{ p }}" {% if priority_filter == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+    {% if search or status_filter or priority_filter %}
+    <a href="{{ url_for('projects.list_projects') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+
+  {% if current_user.is_admin or current_user.is_manager %}
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-sm btn-navy">
+    <i class="bi bi-plus-lg me-1"></i>New Project
+  </a>
+  {% endif %}
+</div>
+
+{% if projects %}
+<div class="row g-3">
+  {% for p in projects %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge {% if p.status == 'Completed' %}bg-success{% elif p.status == 'Active' %}bg-primary{% elif p.status == 'On Hold' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ p.status }}</span>
+          <span class="badge {% if p.priority == 'Critical' %}bg-danger{% elif p.priority == 'High' %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}">{{ p.priority }}</span>
+        </div>
+        <h5 class="card-title fw-bold mb-1">
+          <a href="{{ url_for('projects.detail_project', project_id=p.id) }}" class="text-decoration-none text-dark">{{ p.name }}</a>
+        </h5>
+        <p class="text-muted small flex-grow-1">{{ p.description[:110] ~ ('...' if p.description and p.description|length > 110 else '') if p.description else 'No description provided.' }}</p>
+
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Progress ({{ p.completed_tasks }}/{{ p.total_tasks }} tasks)</span>
+            <span class="fw-semibold">{{ p.progress }}%</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-primary" style="width: {{ p.progress }}%;"></div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted">
+          <span><i class="bi bi-person me-1"></i>{{ p.manager.full_name }}</span>
+          <span class="{% if p.is_overdue %}text-danger fw-semibold{% endif %}"><i class="bi bi-calendar3 me-1"></i>{{ p.end_date.strftime('%b %d, %Y') }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card p-5 text-center text-muted">
+  <i class="bi bi-folder-x fs-1 mb-2"></i>
+  <h5>No projects found</h5>
+  <p class="small mb-3">Try adjusting your filters or create a new project.</p>
+  {% if current_user.is_admin or current_user.is_manager %}
+  <div><a href="{{ url_for('projects.create_project') }}" class="btn btn-navy btn-sm">Create Project</a></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics - SmartPM{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="text-muted small">Live analytics generated from database records.</div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('reports.export_csv', report_type='projects') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i>Projects CSV</a>
+    <a href="{{ url_for('reports.export_csv', report_type='tasks') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i>Tasks CSV</a>
+    <a href="{{ url_for('reports.export_csv', report_type='overdue') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-download me-1"></i>Overdue CSV</a>
+    <a href="{{ url_for('reports.export_csv', report_type='workload') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>Workload CSV</a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Task Status Distribution</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <div style="max-width: 260px; width: 100%;"><canvas id="repTaskPie"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Project Progress (%)</div>
+      <div class="card-body"><canvas id="repProjectBar" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Team Workload (Pending vs Done)</div>
+      <div class="card-body"><canvas id="repWorkloadBar" height="200"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Project-Wise Task Summary -->
+<div class="card mb-4">
+  <div class="card-header">Project Completion &amp; Task Summary</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Project</th>
+          <th>Status</th>
+          <th>Total</th>
+          <th>To Do</th>
+          <th>In Progress</th>
+          <th>In Review</th>
+          <th>Completed</th>
+          <th>Overdue</th>
+          <th>Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in project_summaries %}
+        <tr>
+          <td class="fw-semibold">{{ row.project.name }}</td>
+          <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ row.project.status }}</span></td>
+          <td>{{ row.total }}</td>
+          <td>{{ row.todo }}</td>
+          <td>{{ row.in_progress }}</td>
+          <td>{{ row.in_review }}</td>
+          <td class="text-success fw-semibold">{{ row.completed }}</td>
+          <td class="{% if row.overdue > 0 %}text-danger fw-bold{% endif %}">{{ row.overdue }}</td>
+          <td class="fw-bold">{{ row.progress }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No projects available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Overdue Tasks Report -->
+<div class="card">
+  <div class="card-header text-danger">Overdue Tasks Report ({{ overdue_tasks|length }})</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Task</th>
+          <th>Project</th>
+          <th>Assignee</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in overdue_tasks %}
+        <tr>
+          <td><a href="{{ url_for('tasks.detail_task', task_id=t.id) }}" class="fw-semibold text-decoration-none">{{ t.title }}</a></td>
+          <td class="small">{{ t.project.name }}</td>
+          <td class="small">{{ t.assignee.full_name if t.assignee else 'Unassigned' }}</td>
+          <td><span class="badge bg-danger">{{ t.priority }}</span></td>
+          <td>{{ t.status }}</td>
+          <td class="text-danger fw-semibold">{{ t.due_date.strftime('%Y-%m-%d') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No overdue tasks!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const repStatus = {{ task_status_counts | tojson }};
+  const projNames = {{ project_summaries | map(attribute='project.name') | list | tojson }};
+  const projProg = {{ project_summaries | map(attribute='progress') | list | tojson }};
+  const workUsers = {{ workload_rows | map(attribute='user.full_name') | list | tojson }};
+  const workPending = {{ workload_rows | map(attribute='pending') | list | tojson }};
+  const workDone = {{ workload_rows | map(attribute='completed') | list | tojson }};
+
+  new Chart(document.getElementById('repTaskPie'), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(repStatus),
+      datasets: [{ data: Object.values(repStatus), backgroundColor: ['#94a3b8', '#3b82f6', '#f59e0b', '#10b981'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('repProjectBar'), {
+    type: 'bar',
+    data: {
+      labels: projNames,
+      datasets: [{ label: 'Progress %', data: projProg, backgroundColor: '#2563eb', borderRadius: 4 }]
+    },
+    options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById('repWorkloadBar'), {
+    type: 'bar',
+    data: {
+      labels: workUsers,
+      datasets: [
+        { label: 'Pending', data: workPending, backgroundColor: '#f59e0b' },
+        { label: 'Completed', data: workDone, backgroundColor: '#10b981' }
+      ]
+    },
+    options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+  });
+</script>
+{% endblock %}

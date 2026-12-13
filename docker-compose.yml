@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    container_name: smart-pm-app
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_APP=run.py
+      - FLASK_DEBUG=0
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - DATABASE_URL=sqlite:////app/instance/spms.db
+    volumes:
+      - spms_sqlite_data:/app/instance
+    restart: unless-stopped
+
+volumes:
+  spms_sqlite_data:

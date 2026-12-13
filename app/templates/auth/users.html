@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}User Management - SmartPM{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-shield-lock me-2 text-primary"></i>Registered Users ({{ users|length }})</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="fw-semibold">{{ u.full_name }}</td>
+          <td><code>{{ u.username }}</code></td>
+          <td>{{ u.email }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('auth.update_user_role', user_id=u.id) }}" class="d-flex gap-2 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" class="form-select form-select-sm" style="width: 165px;" {% if u.id == current_user.id %}disabled{% endif %}>
+                {% for r in valid_roles %}
+                <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+              </select>
+              {% if u.id != current_user.id %}
+              <button class="btn btn-sm btn-outline-primary" type="submit">Update</button>
+              {% endif %}
+            </form>
+          </td>
+          <td class="small text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+          <td class="text-end">
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('auth.delete_user', user_id=u.id) }}" data-confirm="Delete user {{ u.username }}?" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+            </form>
+            {% else %}
+            <span class="badge bg-secondary-subtle text-secondary">You</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

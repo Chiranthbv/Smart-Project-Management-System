@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Team & Resources - SmartPM{% endblock %}
+{% block page_title %}Team &amp; Resource Allocation{% endblock %}
+{% block content %}
+{% if current_user.is_admin or current_user.is_manager %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-person-plus me-2 text-primary"></i>Assign Member to Project</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('resources.assign_to_project') }}" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-sm-5">
+            <select name="project_id" class="form-select form-select-sm" required>
+              <option value="">Select Project...</option>
+              {% for p in manageable_projects %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-5">
+            <select name="user_id" class="form-select form-select-sm" required>
+              <option value="">Select Member...</option>
+              {% for u in users %}
+              <option value="{{ u.id }}">{{ u.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-2 d-grid">
+            <button type="submit" class="btn btn-sm btn-navy">Assign</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-check2-square me-2 text-primary"></i>Assign Unassigned Task</div>
+      <div class="card-body">
+        {% if unassigned_tasks %}
+        <form method="POST" action="{{ url_for('resources.assign_task') }}" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-sm-5">
+            <select name="task_id" class="form-select form-select-sm" required>
+              <option value="">Select Task...</option>
+              {% for t in unassigned_tasks %}
+              <option value="{{ t.id }}">{{ t.project.name }}: {{ t.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-5">
+            <select name="user_id" class="form-select form-select-sm" required>
+              <option value="">Select Member...</option>
+              {% for u in users %}
+              <option value="{{ u.id }}">{{ u.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-2 d-grid">
+            <button type="submit" class="btn btn-sm btn-navy">Assign</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="text-muted small py-1">All tasks in your manageable projects are currently assigned.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-people me-2 text-primary"></i>Team Workload Overview</span>
+    <span class="small text-muted">Overload Warning Threshold: {{ overload_threshold }}+ active tasks</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Team Member</th>
+          <th>Role</th>
+          <th>Assigned Projects</th>
+          <th>Pending Tasks</th>
+          <th>Completed Tasks</th>
+          <th>Overdue</th>
+          <th>Workload Indicator</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in resource_rows %}
+        <tr>
+          <td class="fw-semibold">{{ row.user.full_name }}</td>
+          <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ row.user.role }}</span></td>
+          <td class="small">
+            {% if row.assigned_projects %}
+              {% for p in row.assigned_projects %}
+              <a href="{{ url_for('projects.detail_project', project_id=p.id) }}" class="badge bg-light text-dark border text-decoration-none">{{ p.name }}</a>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted">None</span>
+            {% endif %}
+          </td>
+          <td class="fw-semibold">{{ row.pending_tasks }}</td>
+          <td class="text-success fw-semibold">{{ row.completed_tasks }}</td>
+          <td class="{% if row.overdue_tasks > 0 %}text-danger fw-bold{% endif %}">{{ row.overdue_tasks }}</td>
+          <td>
+            <span class="badge bg-{{ row.workload_badge }}">{{ row.workload_label }}</span>
+            {% if row.is_overloaded %}
+            <span class="small text-danger ms-1"><i class="bi bi-exclamation-triangle-fill"></i> High Load</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

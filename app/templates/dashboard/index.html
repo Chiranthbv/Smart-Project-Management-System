@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SmartPM{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<!-- Top Metric Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="text-muted small">Total Projects</div>
+        <div class="fs-4 fw-bold">{{ stats.total_projects }}</div>
+        <div class="small text-muted">{{ stats.active_projects }} Active · {{ stats.completed_projects }} Done</div>
+      </div>
+      <div class="stat-icon bg-navy-soft"><i class="bi bi-folder2-open"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="text-muted small">Total Tasks</div>
+        <div class="fs-4 fw-bold">{{ stats.total_tasks }}</div>
+        <div class="small text-muted">{{ stats.pending_tasks }} Pending · {{ stats.in_progress_tasks }} Active</div>
+      </div>
+      <div class="stat-icon bg-blue-soft"><i class="bi bi-list-task"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="text-muted small">Completed Tasks</div>
+        <div class="fs-4 fw-bold text-success">{{ stats.completed_tasks }}</div>
+        <div class="small text-muted">Across accessible projects</div>
+      </div>
+      <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="text-muted small">Overdue / Upcoming</div>
+        <div class="fs-4 fw-bold text-danger">{{ stats.overdue_tasks }}</div>
+        <div class="small text-warning-emphasis">{{ stats.upcoming_deadlines }} due within 7 days</div>
+      </div>
+      <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart-line me-2 text-primary"></i>Project Progress (%)</span>
+        <a href="{{ url_for('projects.list_projects') }}" class="btn btn-sm btn-outline-primary">All Projects</a>
+      </div>
+      <div class="card-body">
+        {% if project_chart_labels %}
+          <canvas id="projectProgressChart" height="140"></canvas>
+        {% else %}
+          <p class="text-muted text-center my-5">No projects available to chart.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-2 text-primary"></i>Task Status Distribution</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if stats.total_tasks > 0 %}
+          <div style="max-width: 280px; width: 100%;">
+            <canvas id="taskStatusChart"></canvas>
+          </div>
+        {% else %}
+          <p class="text-muted text-center my-5">No tasks available to chart.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overview & Deadlines -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-event me-2 text-primary"></i>Upcoming Deadlines</span>
+        <a href="{{ url_for('tasks.list_tasks', due='upcoming') }}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% if upcoming_tasks %}
+          {% for t in upcoming_tasks %}
+          <a href="{{ url_for('tasks.detail_task', task_id=t.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold small">{{ t.title }}</div>
+              <div class="text-muted" style="font-size: 0.78rem;">{{ t.project.name }} · {{ t.assignee.full_name if t.assignee else 'Unassigned' }}</div>
+            </div>
+            <span class="badge bg-info-subtle text-info-emphasis">{{ t.due_date.strftime('%b %d') }}</span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 text-center text-muted small">No upcoming task deadlines.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-alarm me-2 text-danger"></i>Overdue Tasks</span>
+        <a href="{{ url_for('tasks.list_tasks', due='overdue') }}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% if overdue_task_list %}
+          {% for t in overdue_task_list %}
+          <a href="{{ url_for('tasks.detail_task', task_id=t.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold small text-danger">{{ t.title }}</div>
+              <div class="text-muted" style="font-size: 0.78rem;">{{ t.project.name }} · {{ t.assignee.full_name if t.assignee else 'Unassigned' }}</div>
+            </div>
+            <span class="badge bg-danger">Due {{ t.due_date.strftime('%b %d') }}</span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 text-center text-muted small">Great! No overdue tasks.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Project Overview, Workload, Recent Activity -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-folder-check me-2 text-primary"></i>Project Overview</div>
+      <div class="card-body p-0">
+        {% if projects %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Project</th>
+                <th>Status</th>
+                <th style="width: 35%;">Progress</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in projects %}
+              <tr>
+                <td><a href="{{ url_for('projects.detail_project', project_id=p.id) }}" class="fw-semibold text-decoration-none">{{ p.name }}</a></td>
+                <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ p.status }}</span></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 8px;">
+                      <div class="progress-bar bg-primary" style="width: {{ p.progress }}%;"></div>
+                    </div>
+                    <small class="fw-semibold">{{ p.progress }}%</small>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted small">No projects yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-people me-2 text-primary"></i>Team Workload</div>
+      <div class="list-group list-group-flush">
+        {% if workload_list %}
+          {% for w in workload_list %}
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="small">
+              <div class="fw-semibold">{{ w.user.full_name }}</div>
+              <div class="text-muted" style="font-size: 0.72rem;">{{ w.completed }} completed</div>
+            </div>
+            <span class="badge {% if w.active >= 4 %}bg-danger{% else %}bg-primary{% endif %}">{{ w.active }} active</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 text-center text-muted small">No task assignments yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-activity me-2 text-primary"></i>Recent Activity</div>
+      <div class="list-group list-group-flush">
+        {% if recent_activities %}
+          {% for n in recent_activities %}
+          <div class="list-group-item">
+            <div class="small fw-semibold text-truncate">{{ n.title }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">{{ n.created_at.strftime('%b %d, %H:%M') }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 text-center text-muted small">No recent activity.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const projectLabels = {{ project_chart_labels | tojson }};
+  const projectProgress = {{ project_chart_progress | tojson }};
+  const statusCounts = {{ task_status_counts | tojson }};
+
+  const progressCanvas = document.getElementById('projectProgressChart');
+  if (progressCanvas && projectLabels.length > 0) {
+    new Chart(progressCanvas, {
+      type: 'bar',
+      data: {
+        labels: projectLabels,
+        datasets: [{
+          label: 'Completion %',
+          data: projectProgress,
+          backgroundColor: '#2563eb',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true, max: 100 } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  const statusCanvas = document.getElementById('taskStatusChart');
+  if (statusCanvas) {
+    new Chart(statusCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(statusCounts),
+        datasets: [{
+          data: Object.values(statusCounts),
+          backgroundColor: ['#94a3b8', '#3b82f6', '#f59e0b', '#10b981']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+</script>
+{% endblock %}
